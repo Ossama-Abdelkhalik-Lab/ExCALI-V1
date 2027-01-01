@@ -11,6 +11,8 @@ These are earlier versions of [ExCALI](https://github.com/Ossama-Abdelkhalik-Lab
 
 Both then follow the same steps: a thin contour rectangle around the guess gives the root as a ratio of two sums, and one Newton step corrects it. If the guess picked the wrong rectangle, the solver tries again with the right one.
 
+[docs/METHOD.md](docs/METHOD.md) has the equations, the rectangles and the cases the solver refuses.
+
 ## Try it
 
 You need gfortran (`brew install gcc`, `sudo apt install gfortran`, or [MSYS2](https://www.msys2.org) with `pacman -S mingw-w64-ucrt-x86_64-gcc-fortran` on Windows).
