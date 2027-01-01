@@ -1,7 +1,7 @@
-! Minimal ExCALI_v1 call: one Lambert problem, then a batch of three.
-!   gfortran -cpp -O3 ../solver/excali_v1.F90 example.f90 -o example.exe
+! Minimal ExCALI_v1.1 call: one Lambert problem, then a batch of three.
+!   gfortran -cpp -O3 ../solver/excali_v1_1.F90 example.f90 -o example.exe
 program example
-    use excali_v1_mod, only: dp, excali_v1
+    use excali_v1_1_mod, only: dp, excali_v1_1
     implicit none
     real(dp), parameter :: mu = 1.0_dp                    ! gravitational parameter (any consistent units)
     real(dp) :: r1(3,3), r2(3,3), dt(3), h(3,3), v1(3,3), v2(3,3)
@@ -12,7 +12,7 @@ program example
     r2(:,1) = [0.0_dp, 1.5_dp, 0.0_dp]                    ! arrival position
     dt(1)   = 2.0_dp                                      ! time of flight
     h(:,1)  = [0.0_dp, 0.0_dp, 1.0_dp]                    ! direction of the orbit normal (prograde about +z)
-    call excali_v1(r1, r2, dt, mu, h, v1, v2, 1)
+    call excali_v1_1(r1, r2, dt, mu, h, v1, v2, 1)
     print '(a,3f12.8)', 'v1 = ', v1(:,1)
     print '(a,3f12.8)', 'v2 = ', v2(:,1)
 
@@ -21,7 +21,7 @@ program example
     r1(:,3) = [2.0_dp, 0.0_dp, 0.0_dp];  r2(:,3) = [0.0_dp, -2.0_dp, 0.0_dp];  dt(3) = 10.0_dp
     h(:,2) = [0.0_dp, 0.0_dp,  1.0_dp]
     h(:,3) = [0.0_dp, 0.0_dp, -1.0_dp]                    ! retrograde about +z
-    call excali_v1(r1, r2, dt, mu, h, v1, v2, 3)
+    call excali_v1_1(r1, r2, dt, mu, h, v1, v2, 3)
     do k = 1, 3
         print '(a,i0,a,3f12.8)', 'problem ', k, ': v1 = ', v1(:,k)
     end do

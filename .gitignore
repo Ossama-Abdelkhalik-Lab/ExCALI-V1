@@ -1,0 +1,8 @@
+*.mod
+*.o
+*.exe
+*.bin
+/example
+/gen_dataset
+/bench
+.DS_Store

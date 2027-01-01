@@ -1,115 +1,103 @@
-# ExCALI_v1
+# ExCALI v1 and v1.1
 
-ExCALI_v1 is a Fortran Lambert solver for elliptic zero-revolution transfers.
+Fortran solvers for Lambert's problem: given two positions and a time of flight, find the velocities at both ends. They solve **elliptic transfers with less than one revolution**.
 
-## What you need
+These are earlier versions of [ExCALI](https://github.com/Ossama-Abdelkhalik-Lab/ExCALI). The current version also covers hyperbolas and multiple revolutions, so use that one for new work.
 
-- **gfortran** (GNU Fortran). Check that it is installed by running `gfortran --version` in a terminal.
-  - Windows: install [MSYS2](https://www.msys2.org), then run `pacman -S mingw-w64-ucrt-x86_64-gcc-fortran` in the MSYS2 terminal, and add `C:\msys64\ucrt64\bin` to your PATH.
-  - Mac: `brew install gcc`
-  - Linux: `sudo apt install gfortran`
-- About 1 GB of free disk space, for the benchmark dataset
+| Version | File | First guess |
+|---|---|---|
+| **v1.1** (use this one) | `solver/excali_v1_1.F90` | 256 x 128 table, and contour rectangles that stay farther from the 360° limit |
+| v1 | `solver/excali_v1.F90` | 64 x 32 table |
 
-## Folder contents
+Both then follow the same steps: a thin contour rectangle around the guess gives the root as a ratio of two sums, and one Newton step corrects it. If the guess picked the wrong rectangle, the solver tries again with the right one.
 
-| File | What it is |
-|---|---|
-| `solver/excali_v1.F90` | The solver |
-| `examples/example.f90` | A short example that calls the solver |
-| `benchmark/gen_dataset.f90` | Makes 5,000,000 random test problems with exact (quad-precision) answers |
-| `benchmark/bench.f90` | Measures the solver's accuracy and speed on those problems |
+## Try it
 
-## How to run
-
-Open a terminal in this folder and type the commands below, one line at a time. They work in PowerShell, Mac Terminal and Linux shells. In the old Windows Command Prompt (cmd), leave out the `./`.
-
-### 1. Run the example
+You need gfortran (`brew install gcc`, `sudo apt install gfortran`, or [MSYS2](https://www.msys2.org) with `pacman -S mingw-w64-ucrt-x86_64-gcc-fortran` on Windows).
 
 ```
-gfortran -cpp -O3 solver/excali_v1.F90 examples/example.f90 -o example
+gfortran -cpp -O3 solver/excali_v1_1.F90 examples/example.f90 -o example
 ./example
 ```
 
-It prints the velocities for one Lambert problem, then for a batch of three.
+This prints the velocities for one problem, then for three problems in one call.
 
-### 2. Make the test problems (once)
-
-```
-gfortran -O2 -fopenmp benchmark/gen_dataset.f90 -o gen_dataset
-./gen_dataset 5000000 dataset.bin 2 1
-```
-
-- This writes `dataset.bin` (820 MB) and takes a few minutes. It uses all CPU cores.
-- The arguments are: number of problems, output file, random seed, number of problem groups.
-- The same seed gives the same problems on any computer.
-- For a quick test, use `50000` instead of `5000000`.
-
-### 3. Build and run the benchmark
-
-Serial build (one problem at a time, no SIMD):
-
-```
-gfortran -cpp -O3 -fno-tree-vectorize -fno-tree-slp-vectorize solver/excali_v1.F90 benchmark/bench.f90 -o bench_serial
-./bench_serial dataset.bin
-```
-
-Vectorized build (32 problems at a time with SIMD instructions):
-
-```
-gfortran -cpp -O3 -march=native -fno-trapping-math -DEXCALI_VECTOR solver/excali_v1.F90 benchmark/bench.f90 -o bench_vectorized
-./bench_vectorized dataset.bin
-```
-
-Each run takes about 10 seconds and prints the accuracy and the time per problem.
-
-- Close other programs while it runs, because they slow down the timings.
-- Both builds use a single CPU thread.
-
-## Expected results
-
-Measured on 5,000,000 problems, Intel Core Ultra 7 265:
-
-| | Serial | Vectorized |
-|---|---:|---:|
-| Median error | 2.4e-16 | 2.2e-16 |
-| 99.9% error | 3.4e-13 | 3.4e-13 |
-| Max error | 2.5e-9 | 2.4e-9 |
-| Pass | 99.968% | 99.968% |
-| No solution (refused) | 1,551 | 1,551 |
-| Time per problem, batch | ~72 ns | ~31 ns |
-| Time per problem, one per call (Q = 1) | ~107 ns | ~99 ns |
-
-- The errors should match on any computer. The times depend on the CPU.
-- **Error** is the largest velocity error at either end, max(|ΔV1|, |ΔV2|), compared with the exact answer. Units are DU/TU with μ = 1.
-- **Pass** means both errors are within 1e-10 + 1e-10·|v_true|.
-- **No solution** counts transfer angles within about 0.06° of 0° or 360°, which the solver refuses.
-
-## Use the solver in your own code
+## Use it in your code
 
 ```fortran
-use excali_v1_mod, only: dp, excali_v1
-call excali_v1(R1, R2, dt, mu, H, V1, V2, Q)
+use excali_v1_1_mod, only: dp, excali_v1_1
+call excali_v1_1(R1, R2, dt, mu, H, V1, V2, Q)
 ```
 
 | Argument | Size | Meaning |
 |---|---|---|
-| `R1`, `R2` | `(3,Q)` | Departure and arrival positions |
-| `dt` | `(Q)` | Time of flight |
-| `mu` | number | Gravitational parameter (any consistent units) |
-| `H` | `(3,Q)` | Direction of the orbit normal; it picks the prograde or retrograde transfer |
-| `V1`, `V2` | `(3,Q)` | Output: departure and arrival velocities |
-| `Q` | integer | Number of problems in this call |
+| `R1`, `R2` | `(3,Q)` | start and end positions, one problem per column |
+| `dt` | `(Q)` | times of flight |
+| `mu` | number | gravitational parameter, in any consistent units |
+| `H` | `(3,Q)` | any vector on the side of the orbit normal; it picks the direction of motion |
+| `V1`, `V2` | `(3,Q)` | output: velocities at the start and the end |
+| `Q` | integer | number of problems |
 
-- Each column is one problem. Solving many problems in one call is faster per problem.
-- Refused problems return NaN velocities.
-- Compile `solver/excali_v1.F90` together with your code, with `-cpp`. See the example in step 1.
+- For v1, use the module `excali_v1_mod` and the routine `excali_v1`.
+- The velocities are NaN when the solver refuses a problem: hyperbolic times, or transfer angles within about 0.06° of 0° or 360°.
+- The first call fills the tables. Before calling the solver from several threads, call `init_cache` from the same module once.
 
-## If something goes wrong
+There are two builds of the same file:
 
-| Problem | Fix |
+| Build | Flags |
 |---|---|
-| `gfortran: command not found` / `not recognized` | gfortran is not installed or not on your PATH. See "What you need". |
-| Windows: the program closes or reports a missing `.dll` | Add `-static` to the `gfortran` command and build again. |
-| `cannot open dataset` | Run step 2 first, in the same folder. |
-| `-march=native` is not supported (e.g. Apple M-series Mac) | Use `-mcpu=native` instead. |
-| Out of disk space in step 2 | Use a smaller number of problems, e.g. `500000`. |
+| Serial: one problem at a time | `-cpp -O3 -fno-tree-vectorize -fno-tree-slp-vectorize` |
+| Vectorized: 32 problems at a time | `-cpp -O3 -march=native -fno-trapping-math -DEXCALI_VECTOR` (on Apple M-series, `-mcpu=native`) |
+
+## Accuracy and speed
+
+Largest error at either end, max(|ΔV1|, |ΔV2|), against quad-precision answers with μ = 1, over the problems each solver answers. Serial build. Each row has 1,000,000 problems.
+
+| Problems | v1, 99.9% | v1.1, 99.9% | v1, worst | v1.1, worst |
+|---|---:|---:|---:|---:|
+| General: a = 1 to 10, e = 0 to 0.9, any angle | 3.6e-13 | 7.6e-14 | 2.1e-10 | 9.6e-11 |
+| Angle below 5° | 3.4e-14 | 3.4e-14 | 1.4e-2 | 1.4e-13 |
+| Within 5° of 180° | 2.5e-12 | 2.5e-12 | 3.3e-10 | 3.3e-10 |
+| Angle above 355° | 2.9e-11 | 4.5e-14 | 1.2e-9 | 2.0e-13 |
+| e below 0.05 | 2.5e-13 | 6.1e-14 | 1.4e-10 | 1.4e-10 |
+| e = 0.85 to 0.999 | 2.8e-13 | 2.0e-13 | 1.2e-1 | 3.5e-9 |
+
+Time per problem on the general set, one thread:
+
+| Build | v1, one call | v1.1, one call | v1, one problem per call | v1.1, one problem per call |
+|---|---:|---:|---:|---:|
+| Serial | 83 ns | 80 ns | 110 ns | 117 ns |
+| Vectorized | 64 ns | 65 ns | 112 ns | 121 ns |
+
+Measured on an Apple M1 Pro with gfortran 16.2 on 2027-01-01. Times depend on the processor; the vectorized build gains more on recent x86 processors.
+
+## Run the benchmark
+
+Make the test problems once. This writes 1,000,000 random problems with their answers (164 MB):
+
+```
+gfortran -O2 -fopenmp benchmark/gen_dataset.f90 -o gen_dataset
+./gen_dataset 1000000 dataset.bin 2 1
+```
+
+The arguments are the number of problems, the output file, the random seed and the number of problem groups.
+
+Then build and run. Leave out `-DEXCALI_V1_1` and use `solver/excali_v1.F90` to test v1:
+
+```
+gfortran -cpp -O3 -march=native -fno-trapping-math -DEXCALI_VECTOR -DEXCALI_V1_1 solver/excali_v1_1.F90 benchmark/bench.f90 -o bench
+./bench dataset.bin
+```
+
+- On Windows, add `-static` if a `.dll` is missing.
+- The other sets in the table above are not included here.
+
+## Authors
+
+Matthew Staber, Ossama Abdelkhalik, Laila Yahya, David Tuck Forbes and Aimar Negrete. Developed at the Department of Aerospace Engineering, Iowa State University.
+
+## License
+
+Copyright (C) 2026-2027 Matthew Staber, Ossama Abdelkhalik, Laila Yahya, David Tuck Forbes, Aimar Negrete.
+
+ExCALI v1 and v1.1 are free software under the GNU General Public License, version 3 or (at your option) any later version. They come without any warranty. See [LICENSE](LICENSE).
