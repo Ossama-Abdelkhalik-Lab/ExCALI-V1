@@ -6,8 +6,10 @@ These are earlier versions of [ExCALI](https://github.com/Ossama-Abdelkhalik-Lab
 
 | Version | File | First guess |
 |---|---|---|
-| **v1.1** (use this one) | `solver/excali_v1_1.F90` | 256 x 128 table, and contour rectangles that stay farther from the 360° limit |
-| v1 | `solver/excali_v1.F90` | 64 x 32 table |
+| **v1.1** (newer and better, use this one) | `solver/excali_v1_1.F90` | 256 x 128 table, and contour rectangles that stay farther from the 360° limit |
+| v1 (older) | `solver/excali_v1.F90` | 64 x 32 table |
+
+**Use v1.1.** On some short arcs with long flight times, v1 returns wrong velocities without a warning. v1.1 fixes this and is about as fast. v1 is kept only so that earlier results can be reproduced.
 
 Both then follow the same steps: a thin contour rectangle around the guess gives the root as a ratio of two sums, and one Newton step corrects it. If the guess picked the wrong rectangle, the solver tries again with the right one.
 
