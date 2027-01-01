@@ -1,4 +1,5 @@
 ! ExCALI_v1 benchmark on the dataset written by gen_dataset.f90: accuracy and speed, single thread.
+! Times ExCALI v1, or v1.1 when built with -DEXCALI_V1_1.
 !
 !   bench.exe <dataset.bin> [errors output file]
 !
@@ -10,7 +11,11 @@
 program bench
     use iso_fortran_env, only: int32, int64, output_unit
     use ieee_arithmetic, only: ieee_is_finite
+#ifdef EXCALI_V1_1
+    use excali_v1_1_mod, only: dp, excali_v1 => excali_v1_1
+#else
     use excali_v1_mod, only: dp, excali_v1
+#endif
     implicit none
 
     integer, parameter :: REPS = 5                       ! batch timing: median of REPS passes
@@ -45,7 +50,11 @@ program bench
     hv = 0.0_dp
     hv(3,:) = hz
     v1 = 0.0_dp; v2 = 0.0_dp
+#ifdef EXCALI_V1_1
+    write(output_unit, '(a,i0,a)') 'ExCALI_v1.1 on ', n, ' problems'
+#else
     write(output_unit, '(a,i0,a)') 'ExCALI_v1 on ', n, ' problems'
+#endif
 
     ! ---- accuracy
     call excali_v1(r1, r2, tof, MU, hv, v1, v2, n)
