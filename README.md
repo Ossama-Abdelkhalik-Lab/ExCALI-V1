@@ -2,8 +2,6 @@
 
 Fortran solvers for Lambert's problem: given two positions and a time of flight, find the velocities at both ends. They solve **elliptic transfers with less than one revolution**.
 
-These are earlier versions of [ExCALI](https://github.com/Ossama-Abdelkhalik-Lab/ExCALI). The current version also covers hyperbolas and multiple revolutions, so use that one for new work.
-
 | Version | File | First guess |
 |---|---|---|
 | **v1.1** (newer and better, use this one) | `solver/excali_v1_1.F90` | 256 x 128 table, and contour rectangles that stay farther from the 360° limit |
@@ -93,15 +91,15 @@ gfortran -cpp -O3 -march=native -fno-trapping-math -DEXCALI_VECTOR -DEXCALI_V1_1
 ./bench dataset.bin
 ```
 
+- This makes the problems of the "General" row above. The comments at the top of `benchmark/gen_dataset.f90` list its other problem groups.
 - On Windows, add `-static` if a `.dll` is missing.
-- The other sets in the table above are not included here.
 
 ## Authors
 
-Matthew Staber, Ossama Abdelkhalik, Laila Yahya, David Tuck Forbes and Aimar Negrete. Developed at the Department of Aerospace Engineering, Iowa State University.
+Laila Yahya, David Tuck Forbes, Matthew Staber and Ossama Abdelkhalik. Developed at the Department of Aerospace Engineering, Iowa State University.
 
 ## License
 
-Copyright (C) 2026-2027 Matthew Staber, Ossama Abdelkhalik, Laila Yahya, David Tuck Forbes, Aimar Negrete.
+Copyright (C) 2026-2027 Laila Yahya, David Tuck Forbes, Matthew Staber, Ossama Abdelkhalik.
 
-ExCALI v1 and v1.1 are free software under the GNU General Public License, version 3 or (at your option) any later version. They come without any warranty. See [LICENSE](LICENSE).
+ExCALI v1 and v1.1 are free software under the GNU General Public License, version 3 or later. They come without any warranty. See [LICENSE](LICENSE).
